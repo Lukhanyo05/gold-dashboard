@@ -16,6 +16,7 @@ import {
   Flag as GoalIcon,
   Newspaper as NewsIcon,
   Psychology as MentorIcon,
+  SelfImprovement as VisionIcon,
   Menu as MenuIcon,
 } from '@mui/icons-material';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -36,6 +37,7 @@ const navItems = [
   { label: 'Withdrawals', path: '/withdrawals', icon: <SavingsIcon /> },
   { label: 'Tax Center',  path: '/tax',         icon: <TaxIcon /> },
   { label: 'Projection',  path: '/projection',  icon: <ProjectionIcon /> },
+  { label: 'Vision Board', path: '/vision',     icon: <VisionIcon /> },
 ];
 
 export function Layout({ children }: { children: ReactNode }) {

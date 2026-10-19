@@ -91,6 +91,57 @@ export interface IDailyJournal {
   updatedAt?: Date;
 }
 
+export type VisionItemType = 'quote' | 'idea' | 'belief' | 'diagram';
+export type VisionColor = 'paper' | 'gold' | 'sage' | 'clay' | 'slate' | 'plum';
+
+export interface IVisionStep {
+  text: string;
+  done: boolean;
+}
+
+// One collection for everything pinned to the vision board. Which fields
+// matter depends on `type`:
+//  - quote:   text (+ source, "Me" by default)
+//  - idea:    title (the wish), text (best outcome), obstacle, plan, steps
+//  - belief:  text (the statement), reframeOf (the old thought it replaces)
+//  - diagram: title, shapes
+export interface IVisionItem {
+  type: VisionItemType;
+  title: string;
+  text: string;
+  source: string;
+  obstacle: string;
+  plan: string;
+  steps: IVisionStep[];
+  shapes: unknown[];
+  reframeOf: string;
+  color: VisionColor;
+  pinned: boolean;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+export type InnerTalkMode = 'block' | 'after-loss' | 'pre-trade' | 'pep-talk' | 'free';
+
+export interface IInnerTalkLine {
+  who: 'wiser' | 'critic' | 'me';
+  text: string;
+}
+
+export interface IInnerTalk {
+  mode: InnerTalkMode;
+  transcript: IInnerTalkLine[];
+  thought: string;
+  reframe: string;
+  nextAction: string;
+  moodBefore: number | null; // 1-5
+  moodAfter: number | null;  // 1-5
+  beliefBefore: number | null; // 0-100, how strongly the old thought was believed
+  beliefAfter: number | null;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
 export interface IGoal {
   label: string;
   type: GoalType;

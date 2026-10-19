@@ -430,6 +430,89 @@ export const updateGoal = (id: string, data: Partial<Pick<Goal, 'label' | 'targe
 export const deleteGoal = (id: string) =>
   api.delete(`/goals/${id}`).then((r) => r.data);
 
+// ---------- Vision board & inner talk ----------
+export type VisionItemType = 'quote' | 'idea' | 'belief' | 'diagram';
+export type VisionColor = 'paper' | 'gold' | 'sage' | 'clay' | 'slate' | 'plum';
+
+export interface VisionStep {
+  text: string;
+  done: boolean;
+}
+
+// Diagram shapes. Coordinates live in an 800x520 canvas space.
+export type DiagramShape =
+  | { t: 'pen'; c: string; sw: number; p: [number, number][] }
+  | { t: 'line' | 'arrow'; c: string; sw: number; x1: number; y1: number; x2: number; y2: number }
+  | { t: 'rect' | 'ellipse'; c: string; sw: number; x: number; y: number; w: number; h: number }
+  | { t: 'text'; c: string; sw: number; x: number; y: number; text: string; size: number };
+
+export interface VisionItem {
+  _id: string;
+  type: VisionItemType;
+  title: string;
+  text: string;
+  source: string;
+  obstacle: string;
+  plan: string;
+  steps: VisionStep[];
+  shapes: DiagramShape[];
+  reframeOf: string;
+  color: VisionColor;
+  pinned: boolean;
+  createdAt: string;
+}
+
+export type VisionItemInput = Partial<Omit<VisionItem, '_id' | 'createdAt'>> & { type: VisionItemType };
+
+export const getVisionItems = () => api.get<VisionItem[]>('/vision').then((r) => r.data);
+
+export const createVisionItem = (data: VisionItemInput) =>
+  api.post<VisionItem>('/vision', data).then((r) => r.data);
+
+export const updateVisionItem = (id: string, data: Partial<Omit<VisionItem, '_id' | 'type' | 'createdAt'>>) =>
+  api.patch<VisionItem>(`/vision/${id}`, data).then((r) => r.data);
+
+export const deleteVisionItem = (id: string) => api.delete(`/vision/${id}`).then((r) => r.data);
+
+export type InnerTalkMode = 'block' | 'after-loss' | 'pre-trade' | 'pep-talk' | 'free';
+
+export interface InnerTalkLine {
+  who: 'wiser' | 'critic' | 'me';
+  text: string;
+}
+
+export interface InnerTalkSession {
+  _id: string;
+  mode: InnerTalkMode;
+  transcript: InnerTalkLine[];
+  thought: string;
+  reframe: string;
+  nextAction: string;
+  moodBefore: number | null;
+  moodAfter: number | null;
+  beliefBefore: number | null;
+  beliefAfter: number | null;
+  createdAt: string;
+}
+
+export interface InnerTalkStats {
+  total: number;
+  last7Days: number;
+  avgMoodChange: number | null;
+  avgBeliefChange: number | null;
+}
+
+export const getInnerTalk = () =>
+  api.get<{ sessions: InnerTalkSession[]; stats: InnerTalkStats }>('/inner-talk').then((r) => r.data);
+
+export const saveInnerTalk = (data: Partial<Omit<InnerTalkSession, '_id' | 'createdAt'>> & {
+  mode: InnerTalkMode;
+  pinReframe?: boolean;
+}) =>
+  api.post<{ session: InnerTalkSession; item: VisionItem | null }>('/inner-talk', data).then((r) => r.data);
+
+export const deleteInnerTalk = (id: string) => api.delete(`/inner-talk/${id}`).then((r) => r.data);
+
 // ---------- News & Events (public, no auth) ----------
 export const getGoldNews = () =>
   api.get<{ items: NewsItem[] }>('/news/gold').then((r) => r.data.items);

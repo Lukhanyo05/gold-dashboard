@@ -16,6 +16,8 @@ import goalRoutes from './routes/goals';
 import dailyJournalRoutes from './routes/dailyJournal';
 import newsRoutes from './routes/news';
 import eventsRoutes from './routes/events';
+import visionRoutes from './routes/vision';
+import innerTalkRoutes from './routes/innerTalk';
 
 import { requireAuth } from './middleware/auth';
 import { getOrCreateAccount } from './services/accountService';
@@ -83,6 +85,8 @@ app.use('/api/analytics', requireAuth, analyticsRoutes);   // protected
 app.use('/api/playbooks', requireAuth, playbookRoutes);    // protected
 app.use('/api/goals', requireAuth, goalRoutes);            // protected
 app.use('/api/daily-journal', requireAuth, dailyJournalRoutes); // protected
+app.use('/api/vision', requireAuth, visionRoutes);         // protected
+app.use('/api/inner-talk', requireAuth, innerTalkRoutes);  // protected
 
 // ---------- Startup ----------
 async function start() {

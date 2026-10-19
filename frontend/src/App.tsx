@@ -10,6 +10,7 @@ import { Calculator } from './pages/Calculator';
 import { Withdrawals } from './pages/Withdrawals';
 import { TaxCenter } from './pages/TaxCenter';
 import { Projection } from './pages/Projection';
+import { VisionBoard } from './pages/VisionBoard';
 import { CalendarPage } from './pages/Calendar';
 import { Analytics } from './pages/Analytics';
 import { Playbooks } from './pages/Playbooks';
@@ -42,6 +43,7 @@ function App() {
                     <Route path="/withdrawals" element={<Withdrawals />} />
                     <Route path="/tax"         element={<TaxCenter />} />
                     <Route path="/projection"  element={<Projection />} />
+                    <Route path="/vision"      element={<VisionBoard />} />
                     <Route path="*"            element={<Navigate to="/" replace />} />
                   </Routes>
                 </Layout>
