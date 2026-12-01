@@ -5,7 +5,7 @@ import {
 } from '@mui/material';
 import {
   Edit as EditIcon, Delete as DeleteIcon, Add as AddIcon, OpenInNew as OpenIcon,
-  PlaylistAdd as PlaylistAddIcon, CheckCircle as CheckIcon,
+  PlaylistAdd as PlaylistAddIcon, CheckCircle as CheckIcon, AutoAwesome as AiIcon,
 } from '@mui/icons-material';
 import { apiError } from '../api/lifePlan';
 import { ACTION_CATEGORIES } from '../api/career';
@@ -14,6 +14,7 @@ import {
   OPPORTUNITY_STATUSES, WORKPLACES, getOpportunities, createOpportunity, updateOpportunity,
   deleteOpportunity, gapsToPlan, seedOpportunities,
 } from '../api/opportunities';
+import { aiAnalyseJob } from '../api/ai';
 import type { Opportunity, OpportunityStatus, Workplace, Gap } from '../api/opportunities';
 
 const STATUS_COLOR: Record<OpportunityStatus, 'default' | 'info' | 'primary' | 'success' | 'error' | 'warning'> = {
@@ -73,6 +74,28 @@ export function Opportunities() {
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState<Form | null>(null);
+  const [adText, setAdText] = useState<string | null>(null);
+  const [reading, setReading] = useState(false);
+
+  const readAd = async () => {
+    if (!adText) return;
+    setReading(true);
+    setError(null);
+    try {
+      const d = await aiAnalyseJob(adText);
+      setAdText(null);
+      setForm({
+        ...blank,
+        title: d.title, company: d.company, location: d.location, workplace: d.workplace,
+        salaryNote: d.salaryNote, fitScore: String(d.fitScore), matches: d.matches.join('\n'),
+        gaps: gapsToText(d.gaps), notes: d.notes,
+      });
+    } catch (e) {
+      setError(apiError(e, 'The AI could not read this ad'));
+    } finally {
+      setReading(false);
+    }
+  };
 
   const load = useCallback(async () => {
     try {
@@ -121,6 +144,7 @@ export function Opportunities() {
           })}>
             Load NTT DATA roles
           </Button>
+          <Button variant="outlined" startIcon={<AiIcon />} onClick={() => setAdText('')}>Read a job ad with AI</Button>
           <Button variant="contained" startIcon={<AddIcon />} onClick={() => setForm({ ...blank })}>Add</Button>
         </Stack>
       </Box>
@@ -250,6 +274,33 @@ export function Opportunities() {
           );
         })}
       </Grid>
+
+      <Dialog open={adText !== null} onClose={() => !reading && setAdText(null)} fullWidth maxWidth="md">
+        <DialogTitle>Read a job ad with AI</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            Paste the whole ad. The AI compares it with your CV strengths, career plan and what you have already done, then fills in the fit, matches and gaps for you to check before saving.
+          </Typography>
+          <TextField
+            autoFocus
+            fullWidth
+            multiline
+            minRows={10}
+            maxRows={20}
+            placeholder="Paste the job ad here…"
+            value={adText ?? ''}
+            onChange={(e) => setAdText(e.target.value)}
+            disabled={reading}
+          />
+          {reading && <LinearProgress sx={{ mt: 2 }} />}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setAdText(null)} disabled={reading}>Cancel</Button>
+          <Button variant="contained" startIcon={<AiIcon />} onClick={readAd} disabled={reading || (adText ?? '').trim().length < 80}>
+            {reading ? 'Reading…' : 'Read the ad'}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <Dialog open={!!form} onClose={() => setForm(null)} fullWidth maxWidth="md">
         <DialogTitle>{form?._id ? 'Edit opportunity' : 'Add opportunity'}</DialogTitle>

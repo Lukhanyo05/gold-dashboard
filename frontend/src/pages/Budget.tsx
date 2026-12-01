@@ -11,6 +11,7 @@ import {
   Delete as DeleteIcon,
   Add as AddIcon,
   Refresh as RefreshIcon,
+  AutoAwesome as AiIcon,
 } from '@mui/icons-material';
 import { StatCard } from '../components/StatCard';
 import {
@@ -20,6 +21,7 @@ import {
   importBankStatement, seedBudget, getDebts, createDebt, updateDebt, deleteDebt,
 } from '../api/lifePlan';
 import { readPdfStatement, rowsToCsv, PdfPasswordError } from '../lib/pdfStatement';
+import { aiSortTransactions } from '../api/ai';
 import type {
   BudgetSummary, BudgetItem, BudgetItemType, BankTransaction, StatementImportResult, Debt,
 } from '../api/lifePlan';
@@ -74,6 +76,7 @@ export function Budget() {
   const [pdfNote, setPdfNote] = useState<string | null>(null);
   const [pdfAsk, setPdfAsk] = useState<{ file: File; wrong: boolean } | null>(null);
   const [pdfPassword, setPdfPassword] = useState('');
+  const [sorting, setSorting] = useState(false);
   const [itemForm, setItemForm] = useState<ItemForm | null>(null);
   const [debtForm, setDebtForm] = useState<DebtForm | null>(null);
 
@@ -300,6 +303,18 @@ export function Budget() {
                   setNotice(`Re-matched transactions: ${r.changed} changed.`);
                 })}>
                   Re-match
+                </Button>
+                <Button size="small" startIcon={<AiIcon />} disabled={sorting} onClick={async () => {
+                  setSorting(true);
+                  await run(async () => {
+                    const r = await aiSortTransactions();
+                    setNotice(r.checked
+                      ? `AI sorted ${r.filed} of ${r.checked} unsorted transactions${r.keywordsAdded ? ` and added ${r.keywordsAdded} keyword${r.keywordsAdded === 1 ? '' : 's'} so future statements sort themselves` : ''}.`
+                      : 'Nothing to sort: every transaction already has a category.');
+                  });
+                  setSorting(false);
+                }}>
+                  {sorting ? 'Sorting…' : 'Sort with AI'}
                 </Button>
                 <Button size="small" variant="outlined" startIcon={<AddIcon />} onClick={() => setItemForm({ ...emptyItem })}>
                   Add item

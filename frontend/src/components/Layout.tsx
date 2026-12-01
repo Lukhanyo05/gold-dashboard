@@ -24,6 +24,7 @@ import {
   Explore as LifePlanIcon,
   AutoStories as BooksIcon,
   WorkOutlined as OpportunitiesIcon,
+  AutoAwesome as AssistantIcon,
 } from '@mui/icons-material';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { getStoredUser } from '../api/client';
@@ -50,6 +51,7 @@ const navItems = [
 // statements, milestones/education, and the dream home planner.
 const lifeItems = [
   { label: 'Life Plan',   path: '/life-plan',   icon: <LifePlanIcon /> },
+  { label: 'Ask my plan', path: '/assistant',   icon: <AssistantIcon /> },
   { label: 'Opportunities', path: '/opportunities', icon: <OpportunitiesIcon /> },
   { label: 'Budget',      path: '/budget',      icon: <BudgetIcon /> },
   { label: 'Milestones',  path: '/milestones',  icon: <MilestoneIcon /> },

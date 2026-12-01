@@ -38,6 +38,9 @@ services:
         generateValue: true
       - key: GOLD_API_KEY
         sync: false
+      # Claude API key for the AI features (console.anthropic.com).
+      - key: ANTHROPIC_API_KEY
+        sync: false
 
   # ---- Frontend: static Vite build, served by Render's own CDN ----
   # (Using Render's Static Site rather than the repo's nginx Dockerfile —
