@@ -23,6 +23,7 @@ import milestoneRoutes from './routes/milestones';
 import homeRoutes from './routes/homes';
 import bookRoutes from './routes/books';
 import careerRoutes from './routes/career';
+import opportunityRoutes from './routes/opportunities';
 
 import { requireAuth } from './middleware/auth';
 import { getOrCreateAccount } from './services/accountService';
@@ -97,6 +98,7 @@ app.use('/api/milestones', requireAuth, milestoneRoutes); // protected (life pla
 app.use('/api/homes', requireAuth, homeRoutes);           // protected (dream home planner)
 app.use('/api/books', requireAuth, bookRoutes);           // protected (self-development reading list)
 app.use('/api/career', requireAuth, careerRoutes);        // protected (career path, CV actions, life-plan overview)
+app.use('/api/opportunities', requireAuth, opportunityRoutes); // protected (job ads, fit and gaps)
 
 // ---------- Startup ----------
 async function start() {

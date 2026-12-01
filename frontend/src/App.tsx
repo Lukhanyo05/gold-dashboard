@@ -22,6 +22,7 @@ import { Milestones } from './pages/Milestones';
 import { DreamHome } from './pages/DreamHome';
 import { LifePlan } from './pages/LifePlan';
 import { Books } from './pages/Books';
+import { Opportunities } from './pages/Opportunities';
 
 function App() {
   return (
@@ -54,6 +55,7 @@ function App() {
                     <Route path="/dream-home"  element={<DreamHome />} />
                     <Route path="/life-plan"   element={<LifePlan />} />
                     <Route path="/books"       element={<Books />} />
+                    <Route path="/opportunities" element={<Opportunities />} />
                     <Route path="*"            element={<Navigate to="/" replace />} />
                   </Routes>
                 </Layout>
