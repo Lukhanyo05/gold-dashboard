@@ -4,6 +4,7 @@ import {
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { login, register } from '../api/client';
+import { WakingBanner } from '../components/WakingBanner';
 
 // The backend only accepts registrations when ALLOW_REGISTRATION=true is
 // explicitly set (there's one shared account/dataset behind this app, not
@@ -60,6 +61,8 @@ export function Login() {
         <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
           {tab === 0 ? 'Sign in to your dashboard' : 'Create your account'}
         </Typography>
+
+        <WakingBanner />
 
         {REGISTRATION_ENABLED ? (
           <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 3 }}>

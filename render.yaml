@@ -3,7 +3,9 @@ services:
   - type: web
     name: gold-dashboard-backend
     runtime: docker
-    plan: starter
+    # Free instance: sleeps after 15 minutes without traffic and takes up to
+    # a minute to wake. The frontend pings it on load and retries meanwhile.
+    plan: free
     rootDir: backend
     dockerfilePath: ./Dockerfile
     dockerContext: .

@@ -31,6 +31,7 @@ import {
 } from '@mui/icons-material';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { getStoredUser } from '../api/client';
+import { WakingBanner } from './WakingBanner';
 
 const DRAWER_WIDTH = 240;
 
@@ -234,6 +235,7 @@ export function Layout({ children }: { children: ReactNode }) {
           mt: 8,
         }}
       >
+        <WakingBanner />
         {children}
       </Box>
     </Box>

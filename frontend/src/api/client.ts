@@ -1,12 +1,53 @@
-import axios from 'axios';
+import axios, { type InternalAxiosRequestConfig } from 'axios';
 
 // VITE_API_URL is baked in at build time (see frontend/Dockerfile's ARG, or
 // the env var set on whatever static host builds this) — falls back to the
 // local dev backend when it isn't set.
+const baseURL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
+  baseURL,
   headers: { 'Content-Type': 'application/json' },
 });
+
+// ---------- Waking a sleeping server ----------
+// The backend runs on Render's free plan: it sleeps after 15 minutes without
+// traffic and takes up to a minute to wake. So the app pings it as soon as it
+// loads, retries requests that get no answer for about 70 seconds, and tells
+// the screen (the "gd:waking" event) while a request is slow or retrying.
+type WakeConfig = InternalAxiosRequestConfig & { _wakeId?: number; _wakeTry?: number };
+const WAKE_DELAYS = [2000, 4000, 6000, 8000, 10000, 10000, 10000, 10000, 10000];
+const SLOW_AFTER_MS = 5000;
+let wakeSeq = 0;
+const slowTimers = new Map<number, number>();
+const slowIds = new Set<number>();
+
+function emitWaking() {
+  window.dispatchEvent(new CustomEvent('gd:waking', { detail: slowIds.size > 0 }));
+}
+export function isWaking(): boolean {
+  return slowIds.size > 0;
+}
+function markSlow(id: number) {
+  const t = slowTimers.get(id);
+  if (t != null) window.clearTimeout(t);
+  slowTimers.delete(id);
+  if (!slowIds.has(id)) {
+    slowIds.add(id);
+    emitWaking();
+  }
+}
+function finished(config?: WakeConfig) {
+  const id = config?._wakeId;
+  if (id == null) return;
+  const t = slowTimers.get(id);
+  if (t != null) window.clearTimeout(t);
+  slowTimers.delete(id);
+  if (slowIds.delete(id)) emitWaking();
+}
+
+// Start waking the server straight away, before the person even logs in.
+void fetch(`${baseURL}/health`).catch(() => undefined);
 
 // ---------- Interceptors ----------
 api.interceptors.request.use((config) => {
@@ -14,12 +55,33 @@ api.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+  const c = config as WakeConfig;
+  c._wakeId ??= ++wakeSeq;
+  const id = c._wakeId;
+  if (!slowTimers.has(id) && !slowIds.has(id)) {
+    slowTimers.set(id, window.setTimeout(() => markSlow(id), SLOW_AFTER_MS));
+  }
   return config;
 });
 
 api.interceptors.response.use(
-  (r) => r,
-  (error) => {
+  (r) => {
+    finished(r.config as WakeConfig);
+    return r;
+  },
+  async (error) => {
+    const config = error.config as WakeConfig | undefined;
+    // No answer at all: most likely the server is still waking up. Retry.
+    if (!error.response && config && error.code !== 'ERR_CANCELED') {
+      const n = config._wakeTry ?? 0;
+      if (n < WAKE_DELAYS.length) {
+        config._wakeTry = n + 1;
+        if (config._wakeId != null) markSlow(config._wakeId);
+        await new Promise((resolve) => window.setTimeout(resolve, WAKE_DELAYS[n]));
+        return api.request(config);
+      }
+    }
+    finished(config);
     if (error.response?.status === 401) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
