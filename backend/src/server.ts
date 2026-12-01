@@ -21,6 +21,8 @@ import innerTalkRoutes from './routes/innerTalk';
 import budgetRoutes from './routes/budget';
 import milestoneRoutes from './routes/milestones';
 import homeRoutes from './routes/homes';
+import bookRoutes from './routes/books';
+import careerRoutes from './routes/career';
 
 import { requireAuth } from './middleware/auth';
 import { getOrCreateAccount } from './services/accountService';
@@ -93,6 +95,8 @@ app.use('/api/inner-talk', requireAuth, innerTalkRoutes);  // protected
 app.use('/api/budget', requireAuth, budgetRoutes);         // protected (personal budget + bank statements)
 app.use('/api/milestones', requireAuth, milestoneRoutes); // protected (life plan + education)
 app.use('/api/homes', requireAuth, homeRoutes);           // protected (dream home planner)
+app.use('/api/books', requireAuth, bookRoutes);           // protected (self-development reading list)
+app.use('/api/career', requireAuth, careerRoutes);        // protected (career path, CV actions, life-plan overview)
 
 // ---------- Startup ----------
 async function start() {

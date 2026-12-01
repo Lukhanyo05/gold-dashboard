@@ -21,6 +21,8 @@ import {
   AccountBalanceWallet as BudgetIcon,
   EmojiEvents as MilestoneIcon,
   Home as HomeIcon,
+  Explore as LifePlanIcon,
+  AutoStories as BooksIcon,
 } from '@mui/icons-material';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { getStoredUser } from '../api/client';
@@ -46,9 +48,11 @@ const navItems = [
 // Personal life plan (rand, not the trading account): budget + bank
 // statements, milestones/education, and the dream home planner.
 const lifeItems = [
+  { label: 'Life Plan',   path: '/life-plan',   icon: <LifePlanIcon /> },
   { label: 'Budget',      path: '/budget',      icon: <BudgetIcon /> },
   { label: 'Milestones',  path: '/milestones',  icon: <MilestoneIcon /> },
   { label: 'Dream Home',  path: '/dream-home',  icon: <HomeIcon /> },
+  { label: 'Books',       path: '/books',       icon: <BooksIcon /> },
 ];
 
 export function Layout({ children }: { children: ReactNode }) {

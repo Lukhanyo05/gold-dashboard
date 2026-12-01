@@ -58,7 +58,7 @@ export function Milestones() {
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { void load(); }, [load]);
 
   const run = async (fn: () => Promise<unknown>) => {
     try {

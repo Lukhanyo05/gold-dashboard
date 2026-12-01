@@ -92,7 +92,7 @@ export function Budget() {
     }
   }, [month, onlyUncategorised]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { void load(); }, [load]);
 
   const run = async (fn: () => Promise<unknown>, done?: string) => {
     try {
