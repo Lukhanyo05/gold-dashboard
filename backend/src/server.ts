@@ -25,6 +25,7 @@ import bookRoutes from './routes/books';
 import careerRoutes from './routes/career';
 import opportunityRoutes from './routes/opportunities';
 import aiRoutes from './routes/ai';
+import journeyRoutes from './routes/journey';
 
 import { requireAuth } from './middleware/auth';
 import { getOrCreateAccount } from './services/accountService';
@@ -101,6 +102,7 @@ app.use('/api/books', requireAuth, bookRoutes);           // protected (self-dev
 app.use('/api/career', requireAuth, careerRoutes);        // protected (career path, CV actions, life-plan overview)
 app.use('/api/opportunities', requireAuth, opportunityRoutes); // protected (job ads, fit and gaps)
 app.use('/api/ai', requireAuth, aiRoutes);                 // protected (Claude: sort transactions, read job ads, ask my plan)
+app.use('/api/journey', requireAuth, journeyRoutes);       // protected (journal, habits, learning, projects)
 
 // ---------- Startup ----------
 async function start() {

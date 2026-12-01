@@ -4,7 +4,7 @@ import { Schema, model } from 'mongoose';
 export type BookStatus = 'To read' | 'Reading' | 'Finished';
 export const BOOK_STATUSES: BookStatus[] = ['To read', 'Reading', 'Finished'];
 export const BOOK_CATEGORIES = [
-  'Career', 'Habits', 'Mindset', 'Money', 'Leadership', 'Executive', 'Product', 'Negotiation', 'Business', 'Trading', 'Inspiration',
+  'Career', 'Habits', 'Mindset', 'Money', 'Leadership', 'Executive', 'Product', 'Negotiation', 'Business', 'Investing', 'Trading', 'Inspiration',
 ] as const;
 
 export interface IBook {

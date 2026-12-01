@@ -10,6 +10,7 @@ import {
 } from 'recharts';
 import { StatCard } from '../components/StatCard';
 import { apiError, rand } from '../api/lifePlan';
+import { loadDecemberUpdate } from '../api/journey';
 import {
   ACTION_CATEGORIES, ACTION_PRIORITIES, ACTION_STATUSES, ROLE_STATUSES, randShort,
   getLifeOverview, getRoles, getActions, updateGoal, createRole, updateRole, deleteRole,
@@ -95,6 +96,8 @@ export function LifePlan() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+
+  const [updateNote, setUpdateNote] = useState<string | null>(null);
 
   const run = async (fn: () => Promise<unknown>) => {
     try {
@@ -218,6 +221,26 @@ export function LifePlan() {
 
       {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError(null)}>{error}</Alert>}
       {loading && <LinearProgress sx={{ mb: 2 }} />}
+
+      <Alert
+        severity={updateNote ? 'success' : 'info'}
+        sx={{ mb: 2 }}
+        onClose={updateNote ? () => setUpdateNote(null) : undefined}
+        action={updateNote ? undefined : (
+          <Button color="inherit" size="small" onClick={() => run(async () => {
+            const r = await loadDecemberUpdate();
+            setUpdateNote(
+              `Loaded: CV headline and strengths updated, ${r.opportunities ?? 0} Capitec applications, ${r.actions ?? 0} things to work on, `
+              + `${r.milestones ?? 0} milestones, ${r.books ?? 0} books, ${r.learningTracks ?? 0} learning tracks and ${r.projects ?? 0} projects. `
+              + 'Anything already there was left as it was.',
+            );
+          })}>
+            Load my December update
+          </Button>
+        )}
+      >
+        {updateNote ?? 'December 2026 update: your new CV headline and results, the three Capitec applications, this week\'s job-hunt actions, investing and business books, learning tracks, and the Hilux and Gold Holdings projects. Safe to press more than once.'}
+      </Alert>
 
       {!loading && roles.length === 0 && actions.length === 0 && (
         <Alert

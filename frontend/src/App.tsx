@@ -24,6 +24,9 @@ import { LifePlan } from './pages/LifePlan';
 import { Books } from './pages/Books';
 import { Opportunities } from './pages/Opportunities';
 import { Assistant } from './pages/Assistant';
+import { Journey } from './pages/Journey';
+import { Learning } from './pages/Learning';
+import { Projects } from './pages/Projects';
 
 function App() {
   return (
@@ -58,6 +61,9 @@ function App() {
                     <Route path="/books"       element={<Books />} />
                     <Route path="/opportunities" element={<Opportunities />} />
                     <Route path="/assistant"   element={<Assistant />} />
+                    <Route path="/journey"     element={<Journey />} />
+                    <Route path="/learning"    element={<Learning />} />
+                    <Route path="/projects"    element={<Projects />} />
                     <Route path="*"            element={<Navigate to="/" replace />} />
                   </Routes>
                 </Layout>

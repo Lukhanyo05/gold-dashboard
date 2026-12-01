@@ -7,6 +7,7 @@ import { DreamHome } from '../models/DreamHome';
 import { CareerRole, DevAction, ACTION_CATEGORIES, getOrCreateLifeGoal } from '../models/Career';
 import { Opportunity, WORKPLACES } from '../models/Opportunity';
 import { homeFigures, round2 } from '../services/homeMath';
+import { JourneyEntry, LearningTrack, Project } from '../models/Journey';
 import { AiError, aiConfigured, askStructured, askText, fastModel, smartModel, type ChatMessage } from '../services/ai';
 
 /**
@@ -214,6 +215,11 @@ async function planSnapshot(): Promise<string> {
     DreamHome.find().sort({ order: 1 }),
     Opportunity.find().sort({ updatedAt: -1 }).limit(15),
   ]);
+  const [journal, learning, projects] = await Promise.all([
+    JourneyEntry.find().sort({ date: -1 }).limit(21),
+    LearningTrack.find().sort({ order: 1 }),
+    Project.find().sort({ order: 1 }),
+  ]);
 
   // Spending by month and budget item, for the last three months.
   const byMonth: Record<string, Record<string, number>> = {};
@@ -238,6 +244,19 @@ async function planSnapshot(): Promise<string> {
     milestones: milestones.map((m) => ({ title: m.title, area: m.area, status: m.status, target: day(m.targetDate), cost: m.cost })),
     dreamHomes: homes.map((h) => ({ name: h.name, location: h.location, price: h.price, savedSoFar: h.savedSoFar, target: day(h.targetDate), ...homeFigures(h) })),
     jobOpportunities: opps.map((o) => ({ title: o.title, company: o.company, status: o.status, fitScore: o.fitScore, gaps: o.gaps.map((g) => g.title) })),
+    recentJournal: journal.map((e) => ({
+      date: e.date, kind: e.kind, energy: e.energy, focus: e.focus, wins: e.wins, lessons: e.lessons, learned: e.learned, tomorrow: e.tomorrow,
+      habitsDone: e.habits.filter((h) => h.done).map((h) => h.name), habitsMissed: e.habits.filter((h) => !h.done).map((h) => h.name),
+      scores: e.scores,
+    })),
+    learning: learning.map((t) => ({
+      track: t.name, done: t.lessons.filter((l) => l.status === 'Done').length, total: t.lessons.length,
+      lessons: t.lessons.map((l) => ({ title: l.title, status: l.status, myNotes: l.notes || undefined })),
+    })),
+    projects: projects.map((p) => ({
+      name: p.name, status: p.status, budget: p.budget, spent: round2(p.log.reduce((s, e) => s + (e.cost ?? 0), 0)),
+      openTasks: p.tasks.filter((t) => !t.done).map((t) => t.title), recentLog: p.log.slice(-5).map((e) => `${day(e.date)}: ${e.title}`),
+    })),
   };
   return JSON.stringify(snapshot);
 }
@@ -255,7 +274,8 @@ router.post('/ask', async (req, res) => {
       maxTokens: 1200,
       system:
         'You are the assistant inside Gold Holdings, a personal planning app for its owner in South Africa. ' +
-        'Answer questions about their budget, debts, dream home, milestones, career plan and job opportunities using the data below; amounts are in rand. ' +
+        'Answer questions about their budget, debts, dream home, milestones, career plan, job opportunities, journal, habits, learning and projects using the data below; amounts are in rand. ' +
+        'When they ask about mindset or motivation, ground the answer in what their journal and habits actually show. ' +
         'Work figures out exactly from the data and show the sum briefly. If the data does not hold the answer, say what is missing. ' +
         'Be direct and practical, and honest when something in the plan does not add up. Keep answers short, using a short list only when it helps. ' +
         'You are not a licensed financial adviser: for investment, tax or debt decisions give the facts and options, not a firm recommendation.\n\n' +
