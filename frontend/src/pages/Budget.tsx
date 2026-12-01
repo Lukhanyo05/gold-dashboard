@@ -19,6 +19,7 @@ import {
   getBankTransactions, setTransactionCategory, deleteBankTransaction, recategoriseTransactions,
   importBankStatement, seedBudget, getDebts, createDebt, updateDebt, deleteDebt,
 } from '../api/lifePlan';
+import { readPdfStatement, rowsToCsv, PdfPasswordError } from '../lib/pdfStatement';
 import type {
   BudgetSummary, BudgetItem, BudgetItemType, BankTransaction, StatementImportResult, Debt,
 } from '../api/lifePlan';
@@ -70,6 +71,9 @@ export function Budget() {
   const [loading, setLoading] = useState(true);
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState<StatementImportResult | null>(null);
+  const [pdfNote, setPdfNote] = useState<string | null>(null);
+  const [pdfAsk, setPdfAsk] = useState<{ file: File; wrong: boolean } | null>(null);
+  const [pdfPassword, setPdfPassword] = useState('');
   const [itemForm, setItemForm] = useState<ItemForm | null>(null);
   const [debtForm, setDebtForm] = useState<DebtForm | null>(null);
 
@@ -105,14 +109,40 @@ export function Budget() {
     }
   };
 
-  const onImport = async (file: File | undefined) => {
+  const onImport = async (file: File | undefined, password?: string) => {
     if (!file) return;
     setImporting(true);
     setImportResult(null);
+    setPdfNote(null);
     try {
       setError(null);
-      const r = await importBankStatement(file);
+      let upload = file;
+      let note: string | null = null;
+      if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') {
+        // PDFs are read here in the browser and sent on as plain rows,
+        // so the PDF and its password never leave this device.
+        let parsed;
+        try {
+          parsed = await readPdfStatement(file, password);
+        } catch (e) {
+          if (e instanceof PdfPasswordError) {
+            setPdfAsk({ file, wrong: e.incorrect });
+            return;
+          }
+          throw e;
+        }
+        if (!parsed.rows.length) {
+          throw new Error('No transactions found in this PDF. If your bank offers a CSV or Excel download, try that instead.');
+        }
+        upload = new File([rowsToCsv(parsed.rows)], file.name, { type: 'text/csv' });
+        note = `Read ${parsed.rows.length} line${parsed.rows.length === 1 ? '' : 's'} from ${parsed.pages} PDF page${parsed.pages === 1 ? '' : 's'}.`
+          + (parsed.guessed
+            ? ` ${parsed.guessed} had no running balance to check, so confirm whether they were money in or out on the Transactions tab.`
+            : '');
+      }
+      const r = await importBankStatement(upload);
       setImportResult(r);
+      setPdfNote(note);
       // Jump to the month the statement ends in, so the new lines show.
       if (r.to) setMonth(r.to.slice(0, 7));
       await load();
@@ -207,7 +237,7 @@ export function Budget() {
             <input
               hidden
               type="file"
-              accept=".csv,.xlsx,.xls,text/csv"
+              accept=".csv,.xlsx,.xls,.pdf,text/csv,application/pdf"
               onChange={(e) => {
                 onImport(e.target.files?.[0]);
                 e.target.value = '';
@@ -215,7 +245,7 @@ export function Budget() {
             />
           </Button>
           <Typography variant="caption" color="text.secondary">
-            CSV or Excel export from your bank (Capitec, FNB, Standard Bank, Absa, Nedbank…). Re-importing the same statement never doubles lines.
+            PDF statement, or CSV / Excel export, from your bank (Capitec, FNB, Standard Bank, Absa, Nedbank…). Re-importing the same statement never doubles lines.
           </Typography>
         </Stack>
         {importResult && (
@@ -225,6 +255,7 @@ export function Budget() {
             {' '}{importResult.categorised} matched a budget item
             {importResult.uncategorised ? `, ${importResult.uncategorised} need a category (Transactions tab)` : ''}.
             {importResult.parseErrors.length > 0 && ` ${importResult.parseErrors.length} line(s) could not be read.`}
+            {pdfNote && ` ${pdfNote}`}
           </Alert>
         )}
       </Paper>
@@ -470,6 +501,49 @@ export function Budget() {
       )}
 
       {/* Budget item dialog */}
+      <Dialog open={!!pdfAsk} onClose={() => { setPdfAsk(null); setPdfPassword(''); }} fullWidth maxWidth="xs">
+        <DialogTitle>Statement password</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            {pdfAsk?.wrong
+              ? 'That password did not open the PDF. Try again.'
+              : 'This statement is password protected. Enter the password your bank set for it. It is only used in this browser to open the file.'}
+          </Typography>
+          <TextField
+            autoFocus
+            fullWidth
+            type="password"
+            label="PDF password"
+            value={pdfPassword}
+            onChange={(e) => setPdfPassword(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && pdfAsk && pdfPassword) {
+                const f = pdfAsk.file;
+                setPdfAsk(null);
+                setPdfPassword('');
+                void onImport(f, pdfPassword);
+              }
+            }}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => { setPdfAsk(null); setPdfPassword(''); }}>Cancel</Button>
+          <Button
+            variant="contained"
+            disabled={!pdfPassword}
+            onClick={() => {
+              if (!pdfAsk) return;
+              const f = pdfAsk.file;
+              setPdfAsk(null);
+              setPdfPassword('');
+              void onImport(f, pdfPassword);
+            }}
+          >
+            Open
+          </Button>
+        </DialogActions>
+      </Dialog>
+
       <Dialog open={!!itemForm} onClose={() => setItemForm(null)} fullWidth maxWidth="sm">
         <DialogTitle>{itemForm?._id ? 'Edit budget item' : 'Add budget item'}</DialogTitle>
         {itemForm && (
