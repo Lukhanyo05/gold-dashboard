@@ -18,6 +18,9 @@ import {
   Psychology as MentorIcon,
   SelfImprovement as VisionIcon,
   Menu as MenuIcon,
+  AccountBalanceWallet as BudgetIcon,
+  EmojiEvents as MilestoneIcon,
+  Home as HomeIcon,
 } from '@mui/icons-material';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { getStoredUser } from '../api/client';
@@ -40,6 +43,14 @@ const navItems = [
   { label: 'Vision Board', path: '/vision',     icon: <VisionIcon /> },
 ];
 
+// Personal life plan (rand, not the trading account): budget + bank
+// statements, milestones/education, and the dream home planner.
+const lifeItems = [
+  { label: 'Budget',      path: '/budget',      icon: <BudgetIcon /> },
+  { label: 'Milestones',  path: '/milestones',  icon: <MilestoneIcon /> },
+  { label: 'Dream Home',  path: '/dream-home',  icon: <HomeIcon /> },
+];
+
 export function Layout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -59,16 +70,7 @@ export function Layout({ children }: { children: ReactNode }) {
     if (isMobile) setMobileOpen(false);
   };
 
-  const drawerContent = (
-    <>
-      <Toolbar sx={{ px: 2 }}>
-        <Typography variant="h6" sx={{ fontWeight: 700 }}>
-          Portfolio
-        </Typography>
-      </Toolbar>
-      <Divider />
-      <List>
-        {navItems.map((item) => (
+  const renderItem = (item: { label: string; path: string; icon: ReactNode }) => (
           <ListItemButton
             key={item.path}
             selected={pathname === item.path}
@@ -102,7 +104,25 @@ export function Layout({ children }: { children: ReactNode }) {
             <ListItemIcon sx={{ minWidth: 40 }}>{item.icon}</ListItemIcon>
             <ListItemText primary={item.label} />
           </ListItemButton>
-        ))}
+  );
+
+  const drawerContent = (
+    <>
+      <Toolbar sx={{ px: 2 }}>
+        <Typography variant="h6" sx={{ fontWeight: 700 }}>
+          Portfolio
+        </Typography>
+      </Toolbar>
+      <Divider />
+      <List>
+        {navItems.map((item) => renderItem(item))}
+      </List>
+      <Divider sx={{ mx: 2 }} />
+      <Typography variant="overline" color="text.secondary" sx={{ px: 3, pt: 1.5, display: 'block' }}>
+        Life plan
+      </Typography>
+      <List sx={{ pt: 0 }}>
+        {lifeItems.map((item) => renderItem(item))}
       </List>
     </>
   );

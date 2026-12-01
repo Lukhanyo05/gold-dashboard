@@ -18,6 +18,9 @@ import newsRoutes from './routes/news';
 import eventsRoutes from './routes/events';
 import visionRoutes from './routes/vision';
 import innerTalkRoutes from './routes/innerTalk';
+import budgetRoutes from './routes/budget';
+import milestoneRoutes from './routes/milestones';
+import homeRoutes from './routes/homes';
 
 import { requireAuth } from './middleware/auth';
 import { getOrCreateAccount } from './services/accountService';
@@ -87,6 +90,9 @@ app.use('/api/goals', requireAuth, goalRoutes);            // protected
 app.use('/api/daily-journal', requireAuth, dailyJournalRoutes); // protected
 app.use('/api/vision', requireAuth, visionRoutes);         // protected
 app.use('/api/inner-talk', requireAuth, innerTalkRoutes);  // protected
+app.use('/api/budget', requireAuth, budgetRoutes);         // protected (personal budget + bank statements)
+app.use('/api/milestones', requireAuth, milestoneRoutes); // protected (life plan + education)
+app.use('/api/homes', requireAuth, homeRoutes);           // protected (dream home planner)
 
 // ---------- Startup ----------
 async function start() {

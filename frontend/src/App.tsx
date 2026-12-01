@@ -17,6 +17,9 @@ import { Playbooks } from './pages/Playbooks';
 import { Goals } from './pages/Goals';
 import { Market } from './pages/Market';
 import { RiskMentor } from './pages/RiskMentor';
+import { Budget } from './pages/Budget';
+import { Milestones } from './pages/Milestones';
+import { DreamHome } from './pages/DreamHome';
 
 function App() {
   return (
@@ -44,6 +47,9 @@ function App() {
                     <Route path="/tax"         element={<TaxCenter />} />
                     <Route path="/projection"  element={<Projection />} />
                     <Route path="/vision"      element={<VisionBoard />} />
+                    <Route path="/budget"      element={<Budget />} />
+                    <Route path="/milestones"  element={<Milestones />} />
+                    <Route path="/dream-home"  element={<DreamHome />} />
                     <Route path="*"            element={<Navigate to="/" replace />} />
                   </Routes>
                 </Layout>
