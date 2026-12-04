@@ -71,7 +71,17 @@ export type WithdrawalAllocation = 'Reinvested' | 'Saved' | 'Other';
 export interface IWithdrawal {
   date: Date;
   amount: number;
-  type: 'Withdrawal' | 'Deposit';
+  // 'Adjustment' is a reconciliation to the broker's balance (see
+  // POST /withdrawals/sync): it moves the balance by `delta` but is not a
+  // deposit or withdrawal, so it never touches totalDeposited/totalWithdrawn.
+  type: 'Withdrawal' | 'Deposit' | 'Adjustment';
+  // Signed change to the balance, set for every new row (amount is always >= 0).
+  delta?: number;
+  // 'manual' (typed in), 'broker-sync' or 'mt5-import'.
+  source?: string;
+  // Stable id of a row imported from a broker report, so re-importing the
+  // same report never records the same deposit or withdrawal twice.
+  externalKey?: string;
   taxReserve: number;
   notes?: string;
   // Only meaningful for type: 'Withdrawal' — where the money actually went,

@@ -113,7 +113,9 @@ export function Dashboard() {
   if (!account) return null;
 
   const pctToTarget = Math.min(100, (account.currentBalance / account.targetBalance) * 100);
-  const netGrowth = account.currentBalance - account.startingBalance;
+  // Trading result only: money you paid in or took out is not growth.
+  const netGrowth =
+    account.currentBalance - account.startingBalance - account.totalDeposited + account.totalWithdrawn;
   const totalTrades = trades.length;
   const closed = trades.filter((t) => outcomeOf(t) !== 'Open');
   const overall = winLoss(closed);
@@ -368,7 +370,7 @@ export function Dashboard() {
           <StatCard
             label="Net Growth"
             value={`$${netGrowth.toFixed(2)}`}
-            sub={`${((netGrowth / account.startingBalance) * 100).toFixed(1)}%`}
+            sub={`${((netGrowth / account.startingBalance) * 100).toFixed(1)}% · excludes $${account.totalDeposited.toFixed(0)} deposited, $${account.totalWithdrawn.toFixed(0)} withdrawn`}
             accent={netGrowth >= 0 ? '#4CAF50' : '#E53935'}
           />
         </Grid>

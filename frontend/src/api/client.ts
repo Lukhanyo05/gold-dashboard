@@ -215,7 +215,10 @@ export interface Withdrawal {
   _id: string;
   date: string;
   amount: number;
-  type: 'Withdrawal' | 'Deposit';
+  type: 'Withdrawal' | 'Deposit' | 'Adjustment';
+  /** Signed change to the balance (set on every new row). */
+  delta?: number;
+  source?: string;
   taxReserve: number;
   notes?: string;
   allocation?: WithdrawalAllocation | null;
@@ -592,6 +595,10 @@ export const getWithdrawals = () =>
 export const createWithdrawal = (data: Partial<Withdrawal>) =>
   api.post<Withdrawal>('/withdrawals', data).then((r) => r.data);
 
+/** Set the journal balance to the broker's real balance; the change is kept as an Adjustment row. */
+export const syncBalance = (balance: number) =>
+  api.post<Account>('/withdrawals/sync', { balance }).then((r) => r.data);
+
 // ---------- Auth ----------
 export const register = (email: string, password: string, name?: string) =>
   api
@@ -664,6 +671,8 @@ export interface ImportResult {
   inserted: number;
   skipped: number;
   duplicates?: number;
+  depositsAdded?: number;
+  withdrawalsAdded?: number;
   parseErrors: string[];
   newBalance: number;
 }

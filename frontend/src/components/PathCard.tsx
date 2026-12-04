@@ -3,7 +3,7 @@ import {
   Alert, Box, Button, Collapse, Grid, LinearProgress, Paper, TextField, Typography,
 } from '@mui/material';
 import type { Account, Trade } from '../api/client';
-import { updateAccount } from '../api/client';
+import { syncBalance } from '../api/client';
 import { outcomeOf } from '../lib/tradeOutcome';
 
 interface Props {
@@ -85,7 +85,7 @@ export function PathCard({ account, trades, onAccountChange }: Props) {
     setSyncing(true);
     setSyncError(null);
     try {
-      const updated = await updateAccount({ currentBalance: value });
+      const updated = await syncBalance(value);
       onAccountChange(updated);
       setShowSync(false);
       setSyncValue('');
@@ -214,7 +214,7 @@ export function PathCard({ account, trades, onAccountChange }: Props) {
             </Button>
             <Typography variant="caption" color="text.secondary" sx={{ maxWidth: 420 }}>
               Use the Balance line in MT5, not Equity, which includes bonus credit. Imports cannot see
-              deposits or withdrawals, so this keeps your balance true.
+              deposits you make outside it, so this keeps your balance true. The change is saved on the Withdrawals page.
             </Typography>
           </Box>
         </Collapse>

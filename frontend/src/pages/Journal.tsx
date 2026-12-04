@@ -251,6 +251,9 @@ export function Journal() {
       load();
       setSnack(
         `Imported ${result.inserted} trade(s).` +
+          (result.depositsAdded || result.withdrawalsAdded
+            ? ` Recorded ${result.depositsAdded ?? 0} deposit(s) and ${result.withdrawalsAdded ?? 0} withdrawal(s).`
+            : '') +
           (result.duplicates ? ` ${result.duplicates} already-imported duplicate(s) skipped.` : '') +
           (result.skipped > 0 ? ` ${result.skipped} skipped total.` : '') +
           ` New balance: $${result.newBalance.toFixed(2)}`

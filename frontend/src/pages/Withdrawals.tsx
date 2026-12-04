@@ -143,6 +143,10 @@ export function Withdrawals() {
                 ${account.currentBalance.toFixed(2)}
               </Typography>
               <Typography variant="subtitle2" color="text.secondary" sx={{ mt: 2 }}>
+                TOTAL DEPOSITED
+              </Typography>
+              <Typography variant="h6">${account.totalDeposited.toFixed(2)}</Typography>
+              <Typography variant="subtitle2" color="text.secondary" sx={{ mt: 2 }}>
                 TOTAL WITHDRAWN
               </Typography>
               <Typography variant="h6">${account.totalWithdrawn.toFixed(2)}</Typography>
@@ -190,11 +194,14 @@ export function Withdrawals() {
                     <TableCell>
                       <Chip
                         size="small"
-                        label={w.type}
-                        color={w.type === 'Withdrawal' ? 'warning' : 'success'}
+                        label={w.type === 'Adjustment' ? 'Balance sync' : w.type}
+                        color={w.type === 'Withdrawal' ? 'warning' : w.type === 'Adjustment' ? 'default' : 'success'}
                       />
                     </TableCell>
-                    <TableCell align="right">${w.amount.toFixed(2)}</TableCell>
+                    <TableCell align="right">
+                      {w.type === 'Adjustment' ? (w.delta != null && w.delta < 0 ? '-' : '+') : ''}
+                      ${w.amount.toFixed(2)}
+                    </TableCell>
                     <TableCell>{w.allocation ?? '—'}</TableCell>
                     <TableCell>{w.notes ?? '—'}</TableCell>
                   </TableRow>

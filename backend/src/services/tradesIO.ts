@@ -521,6 +521,69 @@ function parseMT5Deals(raw: any[][], headerRowIdx: number): ParseResult {
   return { trades, errors };
 }
 
+export interface BalanceOp {
+  /** ISO timestamp of the broker's balance row */
+  date: string;
+  /** Signed: positive is money in (deposit), negative is money out (withdrawal) */
+  amount: number;
+  comment: string;
+  /** Stable id for dedupe: the broker's deal number */
+  key: string;
+}
+
+/**
+ * Real deposits and withdrawals from an MT5 report's Deals section: the rows
+ * whose Type is "balance". "credit" rows are broker bonus money, not the
+ * trader's own funds, so they are left out. Returns [] for anything that is
+ * not an MT5 report with a Deals section (CSV, plain journal sheets).
+ */
+export function parseMT5BalanceOps(buffer: Buffer, sinceDate?: Date | null): BalanceOp[] {
+  let wb: XLSX.WorkBook;
+  try {
+    wb = XLSX.read(buffer, { type: 'buffer', cellDates: true });
+  } catch {
+    return [];
+  }
+  const ops: BalanceOp[] = [];
+  for (const name of wb.SheetNames) {
+    const ws = wb.Sheets[name];
+    if (!ws || !ws['!ref']) continue;
+    const raw: any[][] = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false, blankrows: false });
+    const titleIdx = raw.findIndex((r) => String(r?.[0] ?? '').trim().toLowerCase() === 'deals');
+    if (titleIdx === -1) continue;
+    const headers = (raw[titleIdx + 1] ?? []).map((h: any) => String(h ?? '').replace(/\n/g, ' ').trim());
+    if (!isMT5DealsHeader(headers)) continue;
+    const idx = headerIndexMap(headers);
+    const timeCol = idx.get('time')?.[0];
+    const dealCol = idx.get('deal')?.[0];
+    const typeCol = idx.get('type')?.[0];
+    const profitCol = idx.get('profit')?.[0];
+    const commentCol = idx.get('comment')?.[0];
+    if (timeCol == null || typeCol == null || profitCol == null) continue;
+    for (let i = titleIdx + 2; i < raw.length; i++) {
+      const row = raw[i] ?? [];
+      if (row.filter((c: any) => c !== '' && c != null).length <= 3) break;
+      if (String(row[typeCol] ?? '').toLowerCase().trim() !== 'balance') continue;
+      const amount = toNumOrNull(row[profitCol]);
+      if (amount == null || amount === 0) continue;
+      const whenDate = parseFlexibleDate(row[timeCol]);
+      if (!whenDate) continue;
+      if (sinceDate && !isNaN(sinceDate.getTime()) && +whenDate < +sinceDate) continue;
+      const when = whenDate.toISOString();
+      const deal = dealCol != null ? String(row[dealCol] ?? '').trim() : '';
+      ops.push({
+        date: when,
+        amount,
+        comment: commentCol != null ? String(row[commentCol] ?? '').trim() : '',
+        key: `mt5|${deal || when}|${amount.toFixed(2)}`,
+      });
+    }
+    break;
+  }
+  ops.sort((a, b) => +new Date(a.date) - +new Date(b.date));
+  return ops;
+}
+
 export function parseTradesXlsx(buffer: Buffer): ParseResult {
   let wb: XLSX.WorkBook;
   try {

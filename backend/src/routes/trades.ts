@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { Trade } from '../models/Trade';
+import { Withdrawal } from '../models/Withdrawal';
 import { getOrCreateAccount, updateAccount } from '../services/accountService';
 import {
   calculateLotSize,
@@ -9,7 +10,7 @@ import {
 import { reserveForTax } from '../services/taxCalculator';
 import multer from 'multer';
 import * as XLSX from 'xlsx';
-import { parseTradesAuto, tradesToCSV } from '../services/tradesIO';
+import { parseTradesAuto, parseMT5BalanceOps, tradesToCSV } from '../services/tradesIO';
 import type { TradeSymbol } from '../types';
 
 const router = Router();
@@ -114,6 +115,7 @@ router.post('/import', upload.single('file'), async (req, res) => {
       req.file.originalname,
       sinceDate
     );
+    const balanceOps = parseMT5BalanceOps(req.file.buffer, sinceDate);
 
     if (parsed.length === 0) {
       return res.status(400).json({
@@ -263,12 +265,47 @@ router.post('/import', upload.single('file'), async (req, res) => {
       inserted++;
     }
 
+    // Real deposits and withdrawals from the broker report. Each is saved
+    // once (keyed by the broker's deal number), counted in the balance and in
+    // the deposit/withdrawal totals, and kept in the Withdrawals ledger.
+    let depositsAdded = 0;
+    let withdrawalsAdded = 0;
+    let totalDeposited = account.totalDeposited;
+    let totalWithdrawn = account.totalWithdrawn;
+    if (balanceOps.length > 0) {
+      const known = new Set(
+        (await Withdrawal.find({ externalKey: { $in: balanceOps.map((o) => o.key) } }, 'externalKey').lean())
+          .map((w) => w.externalKey)
+      );
+      for (const op of balanceOps) {
+        if (known.has(op.key)) continue;
+        const isDeposit = op.amount > 0;
+        await Withdrawal.create({
+          date: new Date(op.date),
+          amount: Math.abs(op.amount),
+          type: isDeposit ? 'Deposit' : 'Withdrawal',
+          delta: op.amount,
+          source: 'mt5-import',
+          externalKey: op.key,
+          notes: op.comment ? `MT5: ${op.comment}` : 'MT5 balance entry',
+          taxReserve: 0,
+        });
+        balance += op.amount;
+        if (isDeposit) { totalDeposited += op.amount; depositsAdded++; }
+        else { totalWithdrawn += -op.amount; withdrawalsAdded++; }
+      }
+    }
+
     await updateAccount({
       currentBalance: balance,
       taxReserve: account.taxReserve + taxReserveDelta,
+      totalDeposited,
+      totalWithdrawn,
     });
 
     res.json({
+      depositsAdded,
+      withdrawalsAdded,
       inserted,
       skipped: errors.length,
       duplicates,

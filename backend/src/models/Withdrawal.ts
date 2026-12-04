@@ -9,9 +9,12 @@ const WithdrawalSchema = new Schema<IWithdrawal>(
     amount: { type: Number, required: true, min: 0 },
     type: {
       type: String,
-      enum: ['Withdrawal', 'Deposit'],
+      enum: ['Withdrawal', 'Deposit', 'Adjustment'],
       required: true,
     },
+    delta: { type: Number },
+    source: { type: String, default: 'manual' },
+    externalKey: { type: String, index: true },
     taxReserve: { type: Number, default: 0 },
     notes: { type: String, trim: true, maxlength: 500 },
     allocation: {
