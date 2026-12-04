@@ -14,6 +14,8 @@ import {
 } from '../api/client';
 import { GoldPriceTile } from '../components/GoldPriceTile';
 import { EthPriceTile } from '../components/EthPriceTile';
+import { PathCard } from '../components/PathCard';
+import { outcomeOf, winLoss } from '../lib/tradeOutcome';
 
 interface SymbolStats {
   count: number;
@@ -23,15 +25,14 @@ interface SymbolStats {
 
 function statsForSymbol(trades: Trade[], symbol: TradeSymbol): SymbolStats {
   const symTrades = trades.filter((t) => (t.symbol ?? 'GOLD') === symbol);
-  const symClosed = symTrades.filter((t) => t.result !== 'Open' && t.balanceAfter != null);
-  const symWins = symClosed.filter((t) => t.result === 'Win').length;
+  const symClosed = symTrades.filter((t) => outcomeOf(t) !== 'Open' && t.balanceAfter != null);
   const netPnl = symClosed.reduce(
     (sum, t) => sum + ((t.balanceAfter as number) - t.balanceBefore),
     0
   );
   return {
     count: symTrades.length,
-    winRate: symClosed.length ? (symWins / symClosed.length) * 100 : 0,
+    winRate: winLoss(symClosed).rate ?? 0,
     netPnl,
   };
 }
@@ -114,22 +115,22 @@ export function Dashboard() {
   const pctToTarget = Math.min(100, (account.currentBalance / account.targetBalance) * 100);
   const netGrowth = account.currentBalance - account.startingBalance;
   const totalTrades = trades.length;
-  const closed = trades.filter((t) => t.result !== 'Open');
-  const wins = closed.filter((t) => t.result === 'Win').length;
-  const winRate = closed.length ? (wins / closed.length) * 100 : 0;
+  const closed = trades.filter((t) => outcomeOf(t) !== 'Open');
+  const overall = winLoss(closed);
+  const winRate = overall.rate ?? 0;
 
   const goldStats = statsForSymbol(trades, 'GOLD');
   const ethStats = statsForSymbol(trades, 'ETHUSD');
 
   // Discipline tracking: current win/loss streak, from the most recent
-  // closed trade backwards (Breakeven/Manual results break the streak).
+  // closed trade backwards (Breakeven results break the streak).
   const closedChrono = [...closed].sort(
     (a, b) => +new Date(a.date) - +new Date(b.date)
   );
   let currentStreak = 0;
   let streakType: 'Win' | 'Loss' | null = null;
   for (let i = closedChrono.length - 1; i >= 0; i--) {
-    const r = closedChrono[i].result;
+    const r = outcomeOf(closedChrono[i]);
     if (streakType === null) {
       if (r === 'Win' || r === 'Loss') {
         streakType = r;
@@ -154,7 +155,7 @@ export function Dashboard() {
     const prev = chronoAll[chronoAll.length - 2];
     const priorTrades = chronoAll.slice(0, -1);
     const avgLot = priorTrades.reduce((s, t) => s + t.lotSize, 0) / priorTrades.length;
-    if (prev.result === 'Loss' && avgLot > 0 && latest.lotSize > avgLot * 1.5) {
+    if (outcomeOf(prev) === 'Loss' && avgLot > 0 && latest.lotSize > avgLot * 1.5) {
       revengeWarning = `Trade #${latest.tradeNumber} used ${latest.lotSize} lots — over 1.5x your average (${avgLot.toFixed(2)}) — right after a loss on #${prev.tradeNumber}. Worth a gut-check that this wasn't a revenge trade.`;
     }
   }
@@ -232,6 +233,11 @@ export function Dashboard() {
         </Alert>
       )}
 
+      <PathCard account={account} trades={trades} onAccountChange={setAccount} />
+
+      <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
+        Loss limits
+      </Typography>
       <Paper sx={{ p: 2, mb: 3 }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
@@ -335,6 +341,9 @@ export function Dashboard() {
         </Paper>
       )}
 
+      <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
+        Market now
+      </Typography>
       <Grid container spacing={2} sx={{ mb: 3 }}>
         <Grid size={{ xs: 12, sm: 6, md: 4 }}>
           <GoldPriceTile />
@@ -344,6 +353,9 @@ export function Dashboard() {
         </Grid>
       </Grid>
 
+      <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
+        Account
+      </Typography>
       <Grid container spacing={2} sx={{ mb: 3 }}>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <StatCard
@@ -364,7 +376,7 @@ export function Dashboard() {
           <StatCard
             label="Tax Reserve"
             value={`$${account.taxReserve.toFixed(2)}`}
-            sub={`Rate: ${(account.taxRate * 100).toFixed(0)}%`}
+            sub={`Rate: ${(account.taxRate * 100).toFixed(0)}% of winning trades, before losses`}
             accent="#4A90E2"
           />
         </Grid>
@@ -382,12 +394,15 @@ export function Dashboard() {
         </Grid>
       </Grid>
 
+      <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
+        Performance
+      </Typography>
       <Grid container spacing={2} sx={{ mb: 3 }}>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <StatCard
             label="GOLD — Net P/L"
             value={`$${goldStats.netPnl.toFixed(2)}`}
-            sub={`${goldStats.count} trade(s) · ${goldStats.winRate.toFixed(0)}% win rate`}
+            sub={`${goldStats.count} trade(s) · ${goldStats.winRate.toFixed(0)}% win rate (wins ÷ wins + losses)`}
             accent={goldStats.netPnl >= 0 ? '#4CAF50' : '#E53935'}
           />
         </Grid>
@@ -419,7 +434,7 @@ export function Dashboard() {
           <StatCard
             label="Overall Win Rate"
             value={`${winRate.toFixed(1)}%`}
-            sub={`${totalTrades} trade(s) logged`}
+            sub={`${overall.wins}W / ${overall.losses}L / ${overall.breakevens}BE · ${totalTrades} trade(s) logged`}
             accent="#4A90E2"
           />
         </Grid>

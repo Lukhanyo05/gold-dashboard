@@ -67,10 +67,9 @@ The XM "Trade History Report" xlsx export has multiple sections in one sheet:
 
 ## Known open items (not yet fixed)
 
-- **No duplicate-import protection.** Re-uploading the same report twice will
-  insert the same trades again — nothing checks for an existing matching trade
-  before inserting. Needs a dedupe check (e.g. matching open time + entry +
-  direction + lotSize) before `Trade.create` in the import loop.
+- **Duplicate-import protection exists** (fingerprint of symbol + direction + entry + close + lot + open time rounded to the minute, checked in the import loop in `routes/trades.ts`). Re-uploading a report skips trades already in the journal. Keep it when changing the import.
+
+- **Trade result is now Win / Loss / Breakeven only.** A trade closed by hand used to be labelled `Manual`, which analytics ignored (win rate showed 2.3%). `routes/trades.ts` now sets Win or Loss from the profit (TP hit = Win, SL hit = Loss, |profit| < $0.50 = Breakeven). `Manual` stays in the type for old data only; run `npx ts-node scripts/reclassifyResults.ts` once to convert the existing ones.
 - **Balance baseline mismatch.** `Account.startingBalance` defaults to 285 and
   imports cascade the balance from whatever `currentBalance` is *currently*
   stored, not from a real historical starting point — so an imported balance

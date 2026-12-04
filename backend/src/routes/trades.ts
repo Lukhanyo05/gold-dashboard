@@ -221,7 +221,7 @@ router.post('/import', upload.single('file'), async (req, res) => {
         } else if (Math.abs(totalPnl) < 0.5) {
           result = 'Breakeven';
         } else {
-          result = 'Manual';
+          result = totalPnl > 0 ? 'Win' : 'Loss'; // a hand-closed trade is still a win or a loss
         }
 
         // R-multiple needs a real Stop Loss to mean anything — without one
@@ -405,7 +405,7 @@ router.post('/', async (req, res) => {
       } else if (Math.abs(totalPnl) < 0.5) {
         trade.result = 'Breakeven';
       } else {
-        trade.result = 'Manual';
+        trade.result = totalPnl > 0 ? 'Win' : 'Loss'; // a hand-closed trade is still a win or a loss
       }
 
       const taxReserve = reserveForTax(totalPnl, account.taxRate);
@@ -515,7 +515,7 @@ router.patch('/:id', async (req, res) => {
       } else if (Math.abs(totalPnl) < 0.5) {
         trade.result = 'Breakeven';
       } else {
-        trade.result = 'Manual';
+        trade.result = totalPnl > 0 ? 'Win' : 'Loss'; // a hand-closed trade is still a win or a loss
       }
 
       const balanceDelta = totalPnl;
@@ -566,7 +566,7 @@ router.patch('/:id', async (req, res) => {
       } else if (Math.abs(totalPnl) < 0.5) {
         trade.result = 'Breakeven';
       } else {
-        trade.result = 'Manual';
+        trade.result = totalPnl > 0 ? 'Win' : 'Loss'; // a hand-closed trade is still a win or a loss
       }
 
       await updateAccount({
