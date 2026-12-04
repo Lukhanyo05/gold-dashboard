@@ -27,6 +27,7 @@ import { Assistant } from './pages/Assistant';
 import { Journey } from './pages/Journey';
 import { Learning } from './pages/Learning';
 import { Projects } from './pages/Projects';
+import { Challenge } from './pages/Challenge';
 
 function App() {
   return (
@@ -43,6 +44,7 @@ function App() {
                   <Routes>
                     <Route path="/"            element={<Dashboard />} />
                     <Route path="/journal"     element={<Journal />} />
+                    <Route path="/challenge"   element={<Challenge />} />
                     <Route path="/calendar"    element={<CalendarPage />} />
                     <Route path="/analytics"   element={<Analytics />} />
                     <Route path="/playbooks"   element={<Playbooks />} />

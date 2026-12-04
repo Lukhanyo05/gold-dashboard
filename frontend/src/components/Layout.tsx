@@ -28,6 +28,7 @@ import {
   HistoryEdu as JourneyIcon,
   School as LearningIcon,
   Construction as ProjectsIcon,
+  Flag as ChallengeIcon,
 } from '@mui/icons-material';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { getStoredUser } from '../api/client';
@@ -38,6 +39,7 @@ const DRAWER_WIDTH = 240;
 const navItems = [
   { label: 'Dashboard',   path: '/',            icon: <DashboardIcon /> },
   { label: 'Journal',     path: '/journal',     icon: <JournalIcon /> },
+  { label: 'Challenge',   path: '/challenge',   icon: <ChallengeIcon /> },
   { label: 'Calendar',    path: '/calendar',    icon: <CalendarIcon /> },
   { label: 'Analytics',   path: '/analytics',   icon: <AnalyticsIcon /> },
   { label: 'Playbooks',   path: '/playbooks',   icon: <PlaybookIcon /> },
