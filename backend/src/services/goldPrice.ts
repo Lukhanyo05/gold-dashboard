@@ -18,6 +18,45 @@ export interface GoldPrice {
   source: 'paxg' | 'cache';
   updatedAt: string;
   sentiment?: Sentiment | null;
+  /** Dollars added to the raw feed so the tile matches the broker (0 = uncalibrated). */
+  offset?: number;
+}
+
+// The feed is PAXG, a gold-backed token, which trades a little above or below
+// spot XAU/USD. The trader's broker (MT5) quotes its own price, so the tile can
+// be calibrated to it: the difference is stored and added to every reading.
+const OFFSET_KEY = 'gold:offset';
+let offset = 0;
+let offsetLoaded = false;
+
+async function loadOffset(): Promise<number> {
+  if (offsetLoaded) return offset;
+  try {
+    const v = await redis.get(OFFSET_KEY);
+    if (v != null && !isNaN(parseFloat(v))) offset = parseFloat(v);
+  } catch {
+    /* keep the in-memory value */
+  }
+  offsetLoaded = true;
+  return offset;
+}
+
+/**
+ * Match the tile to the broker: the price the trader sees in MT5 right now.
+ * Returns the stored offset, or null if the feed has no reading yet.
+ */
+export async function calibrateGoldPrice(brokerPrice: number): Promise<number | null> {
+  const cached = await redis.get(PRICE_KEY);
+  const raw = cached ? (JSON.parse(cached) as GoldPrice).price : lastPrice;
+  if (raw == null) return null;
+  offset = Math.round((brokerPrice - raw) * 100) / 100;
+  offsetLoaded = true;
+  try {
+    await redis.set(OFFSET_KEY, String(offset));
+  } catch {
+    /* in-memory only until Redis is back */
+  }
+  return offset;
 }
 
 let lastPrice: number | null = null;
@@ -87,17 +126,20 @@ export function startGoldPriceFeed() {
 
 export async function getLatestGoldPrice(): Promise<GoldPrice | null> {
   const sentiment = getSentiment(SENTIMENT_SYMBOL);
+  const off = await loadOffset();
 
   // Try cache first
   const cached = await redis.get(PRICE_KEY);
   if (cached) {
-    return { ...(JSON.parse(cached) as GoldPrice), sentiment };
+    const p = JSON.parse(cached) as GoldPrice;
+    return { ...p, price: Math.round((p.price + off) * 100) / 100, offset: off, sentiment };
   }
 
   // Fallback: memory
   if (lastPrice != null) {
     return {
-      price: lastPrice,
+      price: Math.round((lastPrice + off) * 100) / 100,
+      offset: off,
       source: 'cache',
       updatedAt: new Date().toISOString(),
       sentiment,

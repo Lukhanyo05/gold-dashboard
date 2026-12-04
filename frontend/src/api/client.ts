@@ -633,6 +633,7 @@ export interface GoldPrice {
   source: 'paxg' | 'cache';
   updatedAt: string;
   sentiment?: Sentiment | null;
+  offset?: number;
 }
 
 export interface EthPrice {
@@ -644,6 +645,10 @@ export interface EthPrice {
 
 export const getGoldPrice = () =>
   api.get<GoldPrice>('/price/gold').then((r) => r.data);
+
+/** Match the gold tile to the price the broker (MT5) shows right now. */
+export const calibrateGoldPrice = (price: number) =>
+  api.post<GoldPrice>('/price/gold/calibrate', { price }).then((r) => r.data);
 
 export const getEthPrice = () =>
   api.get<EthPrice>('/price/eth').then((r) => r.data);

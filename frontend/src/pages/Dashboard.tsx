@@ -13,7 +13,6 @@ import {
   getRiskStatus, getAnalyticsInsights, updateAccount,
 } from '../api/client';
 import { GoldPriceTile } from '../components/GoldPriceTile';
-import { EthPriceTile } from '../components/EthPriceTile';
 import { PathCard } from '../components/PathCard';
 import { outcomeOf, winLoss } from '../lib/tradeOutcome';
 
@@ -349,9 +348,6 @@ export function Dashboard() {
       <Grid container spacing={2} sx={{ mb: 3 }}>
         <Grid size={{ xs: 12, sm: 6, md: 4 }}>
           <GoldPriceTile />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-          <EthPriceTile />
         </Grid>
       </Grid>
 

@@ -32,5 +32,5 @@ export function useGoldPrice(intervalMs = 10000) {
     };
   }, [intervalMs]);
 
-  return { price, error };
+  return { price, error, setPrice };
 }
